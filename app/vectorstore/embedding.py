@@ -31,9 +31,24 @@ def generate_embeddings(all_chunks: list[dict] = None, batch_size: int = 64) -> 
         batch = all_chunks[i : i + batch_size]
         texts = [c["text"] for c in batch]
 
+        # BUG: This was the bug only 1 embedding was generated for whole texts array!
+        # result = client.models.embed_content(
+        #     model=MODEL_ID,
+        #     contents=texts,
+        #     config=types.EmbedContentConfig(
+        #         output_dimensionality=EMBEDDING_DIM,
+        #         task_type="RETRIEVAL_DOCUMENT"
+        #     )
+        # )
+
+        # BUG FIX: Wrapped Contents
+        wrapped_contents = [
+            types.Content(parts=[types.Part.from_text(text=t)]) for t in texts
+        ]
+
         result = client.models.embed_content(
             model=MODEL_ID,
-            contents=texts,
+            contents=wrapped_contents,
             config=types.EmbedContentConfig(
                 output_dimensionality=EMBEDDING_DIM,
                 task_type="RETRIEVAL_DOCUMENT"
