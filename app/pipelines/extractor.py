@@ -4,6 +4,7 @@ import os
 import unicodedata
 import re
 
+
 def extract_pdf(pdf_path, doc_id, workspace_id: str = "default_ws"): 
     file={
         "workspace_id":workspace_id,
@@ -53,7 +54,8 @@ def normalize(file_data: dict) -> dict:
 
 
 def extractor() -> list[dict] : 
-    input_dir = Path('./trial_docs')
+    PROJECT_ROOT = Path(__file__).resolve().parents[2]
+    input_dir = PROJECT_ROOT/"app/pipelines/trial_docs"
     pdf_files = list(input_dir.glob("*.pdf"))
 
     documents = []

@@ -1,4 +1,4 @@
-import extractor
+from app.pipelines import extractor
 from pprint import pprint
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
@@ -30,13 +30,13 @@ def chunk_document(doc: dict, chunk_size: int = 800, chunk_overlap: int = 150) -
 
 def chunker(docs: list[dict] =None) -> list[dict]: 
     if docs is None: 
-        documents = extractor.extractor()
-
+        docs = extractor.extractor()
+    print('docs received', len(docs))
     all_chunks = [] 
-    for doc in documents: 
+    for doc in docs: 
         doc_chunks= chunk_document(doc)
         all_chunks.extend(doc_chunks)
-    pprint(all_chunks)
+    # pprint(all_chunks)
     return all_chunks
 
 

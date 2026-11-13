@@ -1,3 +1,10 @@
 .venv
 __pycache__/
 .ipynb_checkpoints/
+opscopilot_ai.egg-info
+
+*.ipynb
+
+.env
+.env.*
+!.env.example
