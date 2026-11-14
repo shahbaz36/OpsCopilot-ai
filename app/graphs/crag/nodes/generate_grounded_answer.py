@@ -45,7 +45,7 @@ def generate_grounded_answer(state: CRAGState) -> dict:
     client = get_client()
 
     response = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model="gemini-3.5-flash-lite",
         contents=user_prompt,
         config=types.GenerateContentConfig(
             system_instruction=GROUNDED_ANSWER_SYSTEM_PROMPT,
