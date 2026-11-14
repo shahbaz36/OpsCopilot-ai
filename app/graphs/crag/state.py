@@ -7,7 +7,7 @@ class CRAGState(TypedDict):
     retrieved_documents: List[Dict[str, Any]]
     relevant_documents: List[Dict[str, Any]]
     retrieval_quality: str           
-    retry_count: int
-    max_retries: int
+    retry_count: int = 0 
+    max_retries: int = 2
     generated_answer: str
     citations: List[Dict[str, Any]]
