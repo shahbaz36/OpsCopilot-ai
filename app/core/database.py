@@ -5,6 +5,7 @@ from pymongo.database import Database
 from pymongo.collection import Collection
 from app.core.config import settings
 
+# Create a module specific logger
 logger = logging.getLogger(__name__)
 
 _mongo_client: Optional[MongoClient] = None
