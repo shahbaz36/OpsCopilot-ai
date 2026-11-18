@@ -3,20 +3,24 @@ from pathlib import Path
 import os
 import unicodedata
 import re
+import logging
 
+logger = logging.getLogger(__name__)
 
-def extract_pdf(pdf_path, doc_id, workspace_id: str = "default_ws"): 
+def extract_pdf(pdf_path, doc_id, workspace_id: str = "default_ws") -> dict: 
     file={
         "workspace_id":workspace_id,
         "document_id":doc_id, 
         "source":pdf_path.name,
         "pages" : []
     }
-  
-    with pymupdf.open(pdf_path) as doc:
-        for page_num, page in enumerate(doc):
-            text = page.get_text("text")
-            file["pages"].append({"page_number":page_num+1, "text":text})
+    try: 
+        with pymupdf.open(pdf_path) as doc:
+            for page_num, page in enumerate(doc):
+                text = page.get_text("text")
+                file["pages"].append({"page_number":page_num+1, "text":text})
+    except Exception as e: 
+        logger.error("The given file is missing or not in a pdf format")
     # print(file)
     return file 
     
