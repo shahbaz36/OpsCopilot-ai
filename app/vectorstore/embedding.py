@@ -4,27 +4,20 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 from app.pipelines import chunker
-
-load_dotenv()
-MODEL_ID = "gemini-embedding-2"
-EMBEDDING_DIM = 768
+from app.core.config import settings
+from app.core.gemini import get_gemini_client
 
 
-def get_client() -> genai.Client:
-    api_key = os.getenv("GEMINI_API_KEY")
-    if not api_key:
-        raise ValueError("GEMINI_API_KEY environment variable is missing")
-    return genai.Client(api_key=api_key)
-
-
-def generate_embeddings(all_chunks: list[dict] = None, batch_size: int = 64) -> list[dict]:
+def generate_embeddings(
+    all_chunks: list[dict] = None, batch_size: int = 64
+) -> list[dict]:
     if all_chunks is None:
         all_chunks = chunker.chunker()
 
     if not all_chunks:
         return []
 
-    client = get_client()
+    client = get_gemini_client()
 
     # Process in batches of 64 to stay safely within Gemini request limits
     for i in range(0, len(all_chunks), batch_size):
@@ -47,12 +40,12 @@ def generate_embeddings(all_chunks: list[dict] = None, batch_size: int = 64) -> 
         ]
 
         result = client.models.embed_content(
-            model=MODEL_ID,
+            model=settings.EMBEDDING_MODEL,
             contents=wrapped_contents,
             config=types.EmbedContentConfig(
-                output_dimensionality=EMBEDDING_DIM,
-                task_type="RETRIEVAL_DOCUMENT"
-            )
+                output_dimensionality=settings.EMBEDDING_DIM,
+                task_type="RETRIEVAL_DOCUMENT",
+            ),
         )
 
         for chunk, emb in zip(batch, result.embeddings):
@@ -68,12 +61,11 @@ def embed_query(query: str) -> list[float]:
 
     client = get_client()
     result = client.models.embed_content(
-        model=MODEL_ID,
+        model=settings.EMBEDDING_MODEL,
         contents=query,
         config=types.EmbedContentConfig(
-            output_dimensionality=EMBEDDING_DIM,
-            task_type="RETRIEVAL_QUERY"
-        )
+            output_dimensionality=settings.EMBEDDING_DIM, task_type="RETRIEVAL_QUERY"
+        ),
     )
     return result.embeddings[0].values
 
@@ -82,6 +74,6 @@ if __name__ == "__main__":
     embedded = generate_embeddings()
     print(f"Total embedded chunks: {len(embedded)}")
     print(f"Sample vector dimension: {len(embedded[0]['embedding'])}")
-    
+
     query_vector = embed_query("What is the refund policy for Annual Pro plans?")
     print(f"Query vector dimension: {len(query_vector)}")
