@@ -8,11 +8,9 @@ from app.core.config import settings
 from app.core.gemini import get_gemini_client
 
 
-def generate_embeddings(
+async def generate_embeddings(
     all_chunks: list[dict] = None, batch_size: int = 64
 ) -> list[dict]:
-    if all_chunks is None:
-        all_chunks = chunker.chunker()
 
     if not all_chunks:
         return []
@@ -39,7 +37,7 @@ def generate_embeddings(
             types.Content(parts=[types.Part.from_text(text=t)]) for t in texts
         ]
 
-        result = client.models.embed_content(
+        result = await client.aio.models.embed_content(
             model=settings.EMBEDDING_MODEL,
             contents=wrapped_contents,
             config=types.EmbedContentConfig(
@@ -54,13 +52,13 @@ def generate_embeddings(
     return all_chunks
 
 
-def embed_query(query: str) -> list[float]:
+async def embed_query(query: str) -> list[float]:
     """Embeds a single search query for vector retrieval in CRAG."""
     if not query or not query.strip():
         raise ValueError("Query string cannot be empty")
 
-    client = get_client()
-    result = client.models.embed_content(
+    client = get_gemini_client()
+    result = await client.aio.models.embed_content(
         model=settings.EMBEDDING_MODEL,
         contents=query,
         config=types.EmbedContentConfig(
