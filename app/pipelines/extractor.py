@@ -7,11 +7,11 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-def extract_pdf(pdf_path, doc_id, workspace_id: str = "default_ws") -> dict: 
+def extract_pdf(pdf_path , filename:str , doc_id, workspace_id: str = "default_ws") -> dict: 
     file={
         "workspace_id":workspace_id,
         "document_id":doc_id, 
-        "source":pdf_path.name,
+        "source":filename,
         "pages" : []
     }
     try: 

@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 from pydantic import BaseModel
+from app.api.v1.ingest import router as ingest_router
 
 router = APIRouter(prefix="/v1")
 
@@ -14,20 +15,4 @@ async def api_root():
         ],
     }
 
-class IngestRequest(BaseModel):
-    documentId: str
-    workspaceId: str
-    filePath: str
-    fileName: str
-
-@router.post("/ingest")
-async def ingestion_pipeline(payload: IngestRequest): 
-    print(f" Received ingestion request for: {payload.fileName}")
-    print(f" Document ID: {payload.documentId}")
-    print(f" File Path:   {payload.filePath}")
-    return {
-        "status": "success",
-        "documentId": payload.documentId,
-        "chunksIndexed": 0, 
-        "message": "Document received by AI pipeline",
-    }
+router.include_router(ingest_router)
