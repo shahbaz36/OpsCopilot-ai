@@ -76,8 +76,8 @@ except ImportError:
         GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
         EMBEDDING_MODEL: str = os.getenv("EMBEDDING_MODEL", "gemini-embedding-2")
         EMBEDDING_DIM: int = int(os.getenv("EMBEDDING_DIM", "768"))
-        LLM_MODEL: str = os.getenv("LLM_MODEL", "gemini-2.5-flash")
-        FAST_LLM_MODEL: str = os.getenv("FAST_LLM_MODEL", "gemini-2.5-flash")
+        LLM_MODEL: str = os.getenv("LLM_MODEL", "gemini-3.5-flash-lite")
+        FAST_LLM_MODEL: str = os.getenv("FAST_LLM_MODEL", "gemini-3.5-flash-lite")
 
         # MongoDB Configuration
         MONGODB_URI: str = os.getenv("MONGODB_URI", "")

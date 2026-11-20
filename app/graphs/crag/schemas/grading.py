@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field\
+from pydantic import BaseModel, Field
 
 class GradeResult(BaseModel):
     """Schema for evaluating document chunk relevance."""
