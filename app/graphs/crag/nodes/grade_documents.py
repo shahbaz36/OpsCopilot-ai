@@ -68,7 +68,7 @@ async def grade_documents(state: CRAGState) -> dict:
 
     # Concurrent grading of all retrieved chunks in parallel
     if retrieved_docs:
-        tasks = [grade_one_chunk(client, query, chunk) for chunk in retrieved_docs]
+        tasks = [grade_one_chunk(client, user_query, chunk) for chunk in retrieved_docs]
         grades = await asyncio.gather(
             *tasks,
             return_exceptions=True,
