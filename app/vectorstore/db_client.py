@@ -68,9 +68,9 @@ async def upsert_document_chunks_async(
     )
 
 
-def vector_search(query: str, workspace_id: str = "default_ws", limit: int = 3):
-    query_vector = embed_query(query)
-
+async def vector_search(query: str, workspace_id: str = "default_ws", limit: int = 3):
+    query_vector = await embed_query(query)
+    collection = get_collection(settings.MONGODB_COLLECTION, settings.MONGODB_DATABASE)
     pipeline = [
         {
             "$vectorSearch": {
@@ -98,7 +98,7 @@ def vector_search(query: str, workspace_id: str = "default_ws", limit: int = 3):
         },
     ]
 
-    results = list(collection.aggregate(pipeline))
+    results = await asyncio.to_thread(lambda: list(collection.aggregate(pipeline)))
     return results
 
 
