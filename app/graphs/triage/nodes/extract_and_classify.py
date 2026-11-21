@@ -31,7 +31,7 @@ async def extract_and_classify(state: TriageState) -> dict:
                 system_instruction=CLASSIFY_AND_EXTRACT_SYSTEM_PROMPT,
                 response_mime_type="application/json",
                 response_schema=TicketClassificationResult,
-                tempreature=0.2,
+                temperature=0.2,
             ),
         )
 
