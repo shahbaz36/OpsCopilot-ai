@@ -3,9 +3,10 @@ from fastapi import APIRouter, status, HTTPException
 from app.services.crag_services import run_crag_pipeline
 from app.schemas.readPolicy import ReadRequest, ReadResponse
 
-router = APIRouter(prefix="/chat/crag")
+router = APIRouter(prefix="/crag")
 
 logger = logging.getLogger("opscopilot.ai.api.crag")
+
 
 @router.post(
     "/query",
