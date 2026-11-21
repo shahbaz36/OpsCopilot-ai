@@ -4,12 +4,14 @@ from typing import TypedDict, Any, Dict, List, Optional, Literal
 class TriageState(TypedDict, total=False):
     # Incoming
     workspace_id: str
-    ticket_id: Optional[str]
     raw_email: str
+    ticket_id: Optional[str]
+
+    # Extract if not available
     customer_email: Optional[str]
     customer_name: Optional[str]
 
-    # Triage: classification_node
+    # classfication
     ticket_category: Literal["billing", "technical", "account", "general"]
     priority: Literal["low", "medium", "high", "urgent"]
     issue_summary: str
