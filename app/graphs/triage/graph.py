@@ -1,5 +1,9 @@
 from langgraph.graph import StateGraph, START, END
-from langgraph.checkpoint.memory import MemorySaver
+# from langgraph.checkpoint.memory import MemorySaver
+
+from langgraph.checkpoint.mongodb import MongoDBSaver
+from app.core.database import get_mongo_client
+from app.core.config import settings
 
 from app.graphs.triage.state import TriageState
 from app.graphs.triage.nodes.draft_response import draft_response
@@ -23,6 +27,11 @@ workflow.add_edge("draft_response", "human_review_interrupt")
 workflow.add_edge("human_review_interrupt", "finalize_action")
 workflow.add_edge("finalize_action", END)
 
-checkpointer = MemorySaver()
+# checkpointer = MemorySaver()
+client = get_mongo_client()
+checkpointer = MongoDBSaver(
+    client=client,
+    db_name=settings.CHECKPOINT_DATABASE, # "opscopilot_ai"
+)
 
 triage_graph = workflow.compile(checkpointer=checkpointer)
