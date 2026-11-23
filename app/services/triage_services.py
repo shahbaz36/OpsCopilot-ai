@@ -1,13 +1,19 @@
 import logging
+from langgraph.types import Command
 
 from app.graphs.triage.graph import triage_graph
 from app.graphs.triage.state import TriageState
-from app.schemas.triage import TriageRequest, TriageResponse
+from app.schemas.triage import (
+    TriageRequest,
+    TriageResponse,
+    TriageResumeRequest,
+    TriageResumeResponse,
+)
 
-logger = logging.getLogger("opscopilot.ai.api.triage")
+logger = logging.getLogger("opscopilot.ai.services.triage")
 
 
-async def initiate_triage(payload: TriageRequest):
+async def initiate_triage(payload: TriageRequest) -> TriageResponse:
     logger.info(f"Initiating triage for workspace: {payload.workspace_id}")
     initial_state: TriageState = {
         "workspace_id": payload.workspace_id,
@@ -39,3 +45,25 @@ async def initiate_triage(payload: TriageRequest):
         policy_evidence=result.get("policy_evidence") or [],
         draft_response=result.get("draft_response"),
     )
+
+
+async def resume_triage(payload: TriageResumeRequest) -> TriageResumeResponse:
+    logger.info(f"Resuming triage for thread: {payload.thread_id} with action: {payload.action}")
+    config = {"configurable": {"thread_id": payload.thread_id}}
+    resume_command = Command(
+        resume={
+            "action": payload.action,
+            "edited_response": payload.edited_response,
+            "reviewer_id": payload.reviewer_id,
+        }
+    )
+
+    final_state = await triage_graph.ainvoke(resume_command, config=config)
+
+    return TriageResumeResponse(
+        status="completed" if payload.action == "approve" else "rejected",
+        thread_id=payload.thread_id,
+        execution_result=final_state.get("execution_result", "completed"),
+        final_response=final_state.get("draft_response"),
+    )
+

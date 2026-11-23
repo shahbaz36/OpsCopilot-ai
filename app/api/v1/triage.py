@@ -1,11 +1,15 @@
 import logging
 from fastapi import APIRouter, status, HTTPException
 
-from app.schemas.triage import TriageRequest, TriageResponse
-from app.services.triage_services import initiate_triage
+from app.schemas.triage import (
+    TriageRequest,
+    TriageResponse,
+    TriageResumeRequest,
+    TriageResumeResponse,
+)
+from app.services.triage_services import initiate_triage, resume_triage
 
 router = APIRouter(prefix="/triage")
-
 logger = logging.getLogger("opscopilot.ai.api.triage")
 
 
@@ -21,3 +25,19 @@ async def process_triage(payload: TriageRequest):
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Triage execution failed: {str(e)}",
         )
+
+
+@router.post(
+    "/resume", status_code=status.HTTP_200_OK, response_model=TriageResumeResponse
+)
+async def resume_triage_route(payload: TriageResumeRequest):
+    """Resumes the paused triage graph with the human decision."""
+    try:
+        return await resume_triage(payload)
+    except Exception as e:
+        logger.error(f"Triage resume failed: {str(e)}", exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Triage resume failed: {str(e)}",
+        )
+

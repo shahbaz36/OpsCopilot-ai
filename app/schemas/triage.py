@@ -56,4 +56,4 @@ class TriageResumeResponse(BaseModel):
     thread_id: str
     execution_result: str  
     final_response: Optional[str] = None
-    exectution_result: str
+
