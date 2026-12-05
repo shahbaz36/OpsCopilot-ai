@@ -2,7 +2,7 @@ import logging
 from google.genai import types
 
 from app.core.config import settings
-from app.core.gemini import get_gemini_client
+from app.core.gemini import generate_content_with_retry, get_gemini_client
 from app.graphs.crag.prompts.rewrite import (
     REWRITE_QUERY_SYSTEM_PROMPT,
     REWRITE_QUERY_USER_TEMPLATE,
@@ -27,7 +27,8 @@ async def rewrite_query(state: CRAGState) -> dict:
     )
 
     try:
-        response = await client.aio.models.generate_content(
+        response = await generate_content_with_retry(
+            client,
             model=settings.FAST_LLM_MODEL,
             contents=prompt,
             config=types.GenerateContentConfig(

@@ -5,7 +5,7 @@ from app.graphs.triage.prompts.extract_and_classify import (
     CLASSIFY_AND_EXTRACT_USER_TEMPLATE,
 )
 from app.graphs.triage.schemas.extract_and_classify import TicketClassificationResult
-from app.core.gemini import get_gemini_client
+from app.core.gemini import generate_content_with_retry, get_gemini_client
 from app.core.config import settings
 from google.genai import types
 
@@ -24,7 +24,8 @@ async def extract_and_classify(state: TriageState) -> dict:
     )
     try:
         client = get_gemini_client()
-        response = await client.aio.models.generate_content(
+        response = await generate_content_with_retry(
+            client,
             model=settings.LLM_MODEL,
             contents=prompt,
             config=types.GenerateContentConfig(

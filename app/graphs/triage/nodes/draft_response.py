@@ -1,5 +1,5 @@
 import logging
-from app.core.gemini import get_gemini_client
+from app.core.gemini import generate_content_with_retry, get_gemini_client
 from app.core.config import settings
 from google.genai import types
 
@@ -56,7 +56,8 @@ async def draft_response(state: TriageState):
 
         client = get_gemini_client()
 
-        response = await client.aio.models.generate_content(
+        response = await generate_content_with_retry(
+            client,
             model=settings.LLM_MODEL,
             contents=prompt,
             config=types.GenerateContentConfig(

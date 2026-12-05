@@ -22,3 +22,11 @@ Content:
 {text}
 \"\"\"
 Evaluate the relevance of this document chunk to the user query according to the schema."""
+
+BATCH_GRADE_DOCUMENTS_USER_TEMPLATE = """User Query:
+"{query}"
+
+Retrieved Document Chunks:
+{chunks_block}
+
+Evaluate the relevance of EVERY numbered chunk [0..N] above to the user query according to the schema."""

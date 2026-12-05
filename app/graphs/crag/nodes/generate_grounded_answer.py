@@ -3,7 +3,7 @@ from typing import List, Dict, Any
 from google.genai import types
 
 from app.core.config import settings
-from app.core.gemini import get_gemini_client
+from app.core.gemini import generate_content_with_retry, get_gemini_client
 from app.graphs.crag.prompts.grounded_answer import (
     GROUNDED_ANSWER_SYSTEM_PROMPT,
     GROUNDED_ANSWER_USER_TEMPLATE,
@@ -56,7 +56,8 @@ async def generate_grounded_answer(state: CRAGState) -> dict:
     client = get_gemini_client()
 
     try:
-        response = await client.aio.models.generate_content(
+        response = await generate_content_with_retry(
+            client,
             model=settings.LLM_MODEL,
             contents=user_prompt,
             config=types.GenerateContentConfig(

@@ -24,7 +24,7 @@ def format_citations(state: CRAGState) -> Dict[str, List[Dict[str, Any]]]:
         if 0 <= idx < len(relevant_docs):
             doc = relevant_docs[idx]
             text = (doc.get("text") or "").strip()
-            snippet = text[:250] + ("..." if len(text) > 250 else "")
+            snippet = text[:600] + ("..." if len(text) > 600 else "")
 
             citations.append({
                 "ref_tag": f"[Ref-{ref_num}]",

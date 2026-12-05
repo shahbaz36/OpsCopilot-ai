@@ -1,5 +1,5 @@
 import logging
-from app.core.gemini import get_gemini_client
+from app.core.gemini import generate_content_with_retry, get_gemini_client
 from app.core.config import settings
 from google.genai import types
 
@@ -21,10 +21,15 @@ async def evaluate_policy(state: TriageState) -> dict:
     """Evaluates the request on the basis of organization policy. CRAG is used to fetch relevant policy sections."""
     try:
         # CRAG: Generate answer and Citation
-        email_summary = state.get("issue_summary")
-        plan = state.get("extracted_plan") or "Unknown"
+        email_summary = state.get("issue_summary") or state.get("raw_email") or ""
+        extracted_plan = state.get("extracted_plan")
+        plan = extracted_plan or "Unknown"
 
-        crag_query = f"Under company policy, is the customer eligible for this: {email_summary}? Plan: {plan}"
+        crag_query = (
+            f"{email_summary} (Plan: {extracted_plan})"
+            if extracted_plan
+            else email_summary
+        )
         workspace_id = state.get("workspace_id")
 
         crag_response = await run_crag_pipeline(
@@ -36,11 +41,11 @@ async def evaluate_policy(state: TriageState) -> dict:
         crag_citations = (
             "\n\n".join(
                 [
-                    f"[{c.ref_tag}] {c.file_name} (Page {c.page_number}): {c.snippet}"
+                    f"{c.ref_tag} {c.file_name} (Page {c.page_number}): {c.snippet}"
                     for c in citations
                 ]
             )
-            or []
+            or "None"
         )
 
         if not citations and crag_response.retrieval_quality == "empty":
@@ -65,7 +70,8 @@ async def evaluate_policy(state: TriageState) -> dict:
 
         client = get_gemini_client()
 
-        response = await client.aio.models.generate_content(
+        response = await generate_content_with_retry(
+            client,
             model=settings.LLM_MODEL,
             contents=prompt,
             config=types.GenerateContentConfig(
