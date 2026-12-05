@@ -25,8 +25,6 @@ async def ingest_document(payload: IngestRequest):
             message="Document successfully processed and indexed",
         )
 
-    except FileNotFoundError as e:
-        raise HTTPException(status_code=404, detail=str(e))
     except Exception as e:
         raise HTTPException(
             status_code=500, detail=f"Ingestion pipeline failed: {str(e)}"

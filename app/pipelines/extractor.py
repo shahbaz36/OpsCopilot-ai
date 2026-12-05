@@ -14,13 +14,19 @@ def extract_pdf(pdf_path , filename:str , doc_id, workspace_id: str = "default_w
         "source":filename,
         "pages" : []
     }
-    try: 
-        with pymupdf.open(pdf_path) as doc:
+    try:
+        doc = (
+            pymupdf.open(stream=pdf_path, filetype="pdf")
+            if isinstance(pdf_path, (bytes, bytearray))
+            else pymupdf.open(pdf_path)
+        )
+        with doc:
             for page_num, page in enumerate(doc):
                 text = page.get_text("text")
                 file["pages"].append({"page_number":page_num+1, "text":text})
     except Exception as e: 
         logger.error("The given file is missing or not in a pdf format")
+        raise ValueError(f"Failed to read PDF file: {e}") from e
     # print(file)
     return file 
     

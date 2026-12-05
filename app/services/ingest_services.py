@@ -1,18 +1,19 @@
+import httpx
 from app.schemas.ingest import IngestRequest
 from app.pipelines.extractor import extract_pdf, normalize
 from app.pipelines.chunker import chunk_document
 from app.vectorstore.embedding import generate_embeddings
 from app.vectorstore.db_client import upsert_document_chunks_async
-from pathlib import Path
 
 async def run_ingestion_pipeline(payload: IngestRequest) -> int:
-    path_obj = Path(payload.filePath)
-    if not path_obj.exists():
-        raise FileNotFoundError(f"File not found on disk: {payload.filePath}")
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        response = await client.get(payload.fileUrl)
+        response.raise_for_status()
+        pdf_bytes = response.content
 
     # Unidirectional ETL pipeline
     extracted_pdf = extract_pdf(
-        path_obj, payload.fileName, payload.documentId, payload.workspaceId
+        pdf_bytes, payload.fileName, payload.documentId, payload.workspaceId
     )
     normalized_pdf = normalize(extracted_pdf)
 

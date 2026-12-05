@@ -5,7 +5,7 @@ class IngestRequest(BaseModel):
     documentId: str
     workspaceId: str
     fileName: str
-    filePath : str
+    fileUrl: str
 
 class IngestResponse(BaseModel): 
     status: str
