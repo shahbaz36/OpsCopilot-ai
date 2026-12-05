@@ -1,6 +1,6 @@
 from typing import Optional, Literal, List
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class TriageRequest(BaseModel):
@@ -43,10 +43,19 @@ class TriageResponse(BaseModel):
 class TriageResumeRequest(BaseModel):
     """Payload sent when human clicks 'Approve & Dispatch' or 'Reject'."""
 
+    workspace_id: str
     thread_id: str
     action: Literal["approve", "reject"]
     edited_response: Optional[str] = None
     reviewer_id: Optional[str] = None
+
+    @field_validator("workspace_id", "thread_id")
+    @classmethod
+    def validate_non_empty(cls, value: str) -> str:
+        trimmed = value.strip()
+        if not trimmed:
+            raise ValueError("Field must not be empty")
+        return trimmed
 
 
 class TriageResumeResponse(BaseModel):

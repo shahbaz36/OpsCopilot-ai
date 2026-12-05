@@ -1,4 +1,5 @@
 import logging
+import uuid
 from langgraph.types import Command
 
 from app.graphs.triage.graph import triage_graph
@@ -13,6 +14,18 @@ from app.schemas.triage import (
 logger = logging.getLogger("opscopilot.ai.services.triage")
 
 
+class WorkflowThreadNotFoundError(Exception):
+    """Raised when the requested triage checkpoint thread does not exist."""
+
+
+class WorkspaceMismatchError(Exception):
+    """Raised when a workspace attempts to resume a thread owned by another workspace."""
+
+
+class WorkflowNotPausedError(Exception):
+    """Raised when attempting to resume a triage thread that is not awaiting review."""
+
+
 async def initiate_triage(payload: TriageRequest) -> TriageResponse:
     logger.info(f"Initiating triage for workspace: {payload.workspace_id}")
     initial_state: TriageState = {
@@ -23,7 +36,7 @@ async def initiate_triage(payload: TriageRequest) -> TriageResponse:
         "ticket_id": payload.ticket_id,
     }
 
-    ticket_ref = payload.ticket_id or "new"
+    ticket_ref = payload.ticket_id or uuid.uuid4().hex[:12]
     thread_id = f"thread_{payload.workspace_id}_{ticket_ref}"
 
     config = {"configurable": {"thread_id": thread_id}}
@@ -48,8 +61,35 @@ async def initiate_triage(payload: TriageRequest) -> TriageResponse:
 
 
 async def resume_triage(payload: TriageResumeRequest) -> TriageResumeResponse:
-    logger.info(f"Resuming triage for thread: {payload.thread_id} with action: {payload.action}")
+    logger.info(
+        f"Resuming triage for workspace: {payload.workspace_id}, thread: {payload.thread_id} with action: {payload.action}"
+    )
     config = {"configurable": {"thread_id": payload.thread_id}}
+
+    snapshot = await triage_graph.aget_state(config)
+    if not snapshot or (snapshot.created_at is None and not snapshot.values):
+        raise WorkflowThreadNotFoundError(
+            f"Workflow thread '{payload.thread_id}' not found."
+        )
+
+    values = snapshot.values if isinstance(snapshot.values, dict) else {}
+    state_workspace_id = values.get("workspace_id")
+    if state_workspace_id is not None:
+        if str(state_workspace_id) != payload.workspace_id:
+            raise WorkspaceMismatchError(
+                "Workspace does not match this triage workflow thread."
+            )
+    elif not payload.thread_id.startswith(f"thread_{payload.workspace_id}_"):
+        raise WorkspaceMismatchError(
+            "Workspace does not match this triage workflow thread."
+        )
+
+    has_interrupt = bool(getattr(snapshot, "interrupts", None))
+    if not snapshot.next and not has_interrupt:
+        raise WorkflowNotPausedError(
+            "Workflow thread is not currently awaiting human review."
+        )
+
     resume_command = Command(
         resume={
             "action": payload.action,
@@ -66,4 +106,3 @@ async def resume_triage(payload: TriageResumeRequest) -> TriageResumeResponse:
         execution_result=final_state.get("execution_result", "completed"),
         final_response=final_state.get("draft_response"),
     )
-

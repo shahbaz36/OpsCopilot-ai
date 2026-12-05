@@ -7,7 +7,13 @@ from app.schemas.triage import (
     TriageResumeRequest,
     TriageResumeResponse,
 )
-from app.services.triage_services import initiate_triage, resume_triage
+from app.services.triage_services import (
+    WorkflowNotPausedError,
+    WorkflowThreadNotFoundError,
+    WorkspaceMismatchError,
+    initiate_triage,
+    resume_triage,
+)
 
 router = APIRouter(prefix="/triage")
 logger = logging.getLogger("opscopilot.ai.api.triage")
@@ -34,10 +40,15 @@ async def resume_triage_route(payload: TriageResumeRequest):
     """Resumes the paused triage graph with the human decision."""
     try:
         return await resume_triage(payload)
+    except WorkflowThreadNotFoundError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+    except WorkspaceMismatchError as e:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
+    except WorkflowNotPausedError as e:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
     except Exception as e:
         logger.error(f"Triage resume failed: {str(e)}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Triage resume failed: {str(e)}",
         )
-
