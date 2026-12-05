@@ -11,8 +11,8 @@ logger = logging.getLogger(__name__)
 _mongo_client: Optional[MongoClient] = None
 
 
-def connect_to_mongo() -> MongoClient:
-    """Initializes and verifies the MongoDB connection"""
+def connect_to_mongo(verify: bool = False) -> MongoClient:
+    """Initializes and optionally pings the MongoDB connection."""
     global _mongo_client
     if _mongo_client is None:
         uri = settings.resolved_mongo_uri
@@ -26,7 +26,8 @@ def connect_to_mongo() -> MongoClient:
             minPoolSize=5,
             serverSelectionTimeoutMS=5000,
         )
-        
+
+    if verify:
         _mongo_client.admin.command("ping")
         logger.info("Successfully connected to MongoDB Atlas.")
 

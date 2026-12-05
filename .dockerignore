@@ -1,0 +1,13 @@
+.git
+.gitignore
+.venv
+__pycache__/
+**/__pycache__/
+.ipynb_checkpoints/
+opscopilot_ai.egg-info
+tests
+test_*.py
+*.ipynb
+.env
+.env.*
+*.log

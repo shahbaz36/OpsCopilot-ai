@@ -27,11 +27,17 @@ workflow.add_edge("draft_response", "human_review_interrupt")
 workflow.add_edge("human_review_interrupt", "finalize_action")
 workflow.add_edge("finalize_action", END)
 
-# checkpointer = MemorySaver()
-client = get_mongo_client()
-checkpointer = MongoDBSaver(
-    client=client,
-    db_name=settings.CHECKPOINT_DATABASE, # "opscopilot_ai"
-)
+_triage_graph = None
 
-triage_graph = workflow.compile(checkpointer=checkpointer)
+
+def get_triage_graph():
+    """Compile and cache the triage StateGraph lazily to avoid import-time MongoDB I/O."""
+    global _triage_graph
+    if _triage_graph is None:
+        client = get_mongo_client()
+        checkpointer = MongoDBSaver(
+            client=client,
+            db_name=settings.CHECKPOINT_DATABASE,  # "opscopilot_ai"
+        )
+        _triage_graph = workflow.compile(checkpointer=checkpointer)
+    return _triage_graph

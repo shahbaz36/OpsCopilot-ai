@@ -23,6 +23,7 @@ try:
         APP_ENV: str = "development"
         HOST: str = "0.0.0.0"
         PORT: int = 8000
+        INTERNAL_API_SECRET: str = os.getenv("INTERNAL_API_SECRET", "")
         CORS_ORIGINS: List[str] = [
             "http://localhost:5173",
             "http://localhost:3000",
@@ -63,6 +64,7 @@ except ImportError:
         APP_ENV: str = os.getenv("APP_ENV", "development")
         HOST: str = os.getenv("HOST", "0.0.0.0")
         PORT: int = int(os.getenv("PORT", "8000"))
+        INTERNAL_API_SECRET: str = os.getenv("INTERNAL_API_SECRET", "")
         CORS_ORIGINS: List[str] = [
             "http://localhost:5173",
             "http://localhost:3000",

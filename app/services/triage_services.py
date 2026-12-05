@@ -2,7 +2,7 @@ import logging
 import uuid
 from langgraph.types import Command
 
-from app.graphs.triage.graph import triage_graph
+from app.graphs.triage.graph import get_triage_graph
 from app.graphs.triage.state import TriageState
 from app.schemas.triage import (
     TriageRequest,
@@ -12,6 +12,12 @@ from app.schemas.triage import (
 )
 
 logger = logging.getLogger("opscopilot.ai.services.triage")
+
+triage_graph = None
+
+
+def _resolve_triage_graph():
+    return triage_graph if triage_graph is not None else get_triage_graph()
 
 
 class WorkflowThreadNotFoundError(Exception):
@@ -42,7 +48,7 @@ async def initiate_triage(payload: TriageRequest) -> TriageResponse:
     config = {"configurable": {"thread_id": thread_id}}
 
     # Invoke graph
-    result = await triage_graph.ainvoke(initial_state, config=config)
+    result = await _resolve_triage_graph().ainvoke(initial_state, config=config)
     is_paused = bool(result.get("__interrupt__"))
 
     return TriageResponse(
@@ -66,7 +72,7 @@ async def resume_triage(payload: TriageResumeRequest) -> TriageResumeResponse:
     )
     config = {"configurable": {"thread_id": payload.thread_id}}
 
-    snapshot = await triage_graph.aget_state(config)
+    snapshot = await _resolve_triage_graph().aget_state(config)
     if not snapshot or (snapshot.created_at is None and not snapshot.values):
         raise WorkflowThreadNotFoundError(
             f"Workflow thread '{payload.thread_id}' not found."
@@ -98,7 +104,7 @@ async def resume_triage(payload: TriageResumeRequest) -> TriageResumeResponse:
         }
     )
 
-    final_state = await triage_graph.ainvoke(resume_command, config=config)
+    final_state = await _resolve_triage_graph().ainvoke(resume_command, config=config)
 
     return TriageResumeResponse(
         status="completed" if payload.action == "approve" else "rejected",

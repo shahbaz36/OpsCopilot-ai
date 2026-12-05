@@ -29,7 +29,7 @@ async def lifespan(app: FastAPI):
 
     # 1. Connect to MongoDB
     try:
-        connect_to_mongo()
+        connect_to_mongo(verify=True)
         logger.info("Database connection pool established.")
     except Exception as e:
         logger.error(f"Failed to connect to MongoDB on startup: {e}")
