@@ -1,0 +1,80 @@
+name: Deploy OpsCopilot AI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "requirements.txt"
+      - "Dockerfile"
+      - ".dockerignore"
+      - ".github/workflows/deploy-ai.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies and run tests
+        run: |
+          pip install -r requirements.txt
+          python -m unittest tests/test_triage_resume_security.py tests/test_internal_auth.py -v
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: opscopliot
+          workload_identity_provider: projects/597524069214/locations/global/workloadIdentityPools/github-pool/providers/github-oidc
+          service_account: github-deployer-sa@opscopliot.iam.gserviceaccount.com
+
+      - name: Set up gcloud
+        uses: google-github-actions/setup-gcloud@v3
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker asia-south1-docker.pkg.dev --quiet
+
+      - name: Build and push AI image
+        run: |
+          IMAGE="asia-south1-docker.pkg.dev/opscopliot/opscopilot/ai:${{ github.sha }}"
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+
+      - name: Deploy private AI service to Cloud Run
+        id: deploy
+        uses: google-github-actions/deploy-cloudrun@v3
+        with:
+          service: opscopilot-ai
+          region: asia-south1
+          image: asia-south1-docker.pkg.dev/opscopliot/opscopilot/ai:${{ github.sha }}
+          flags: "--no-allow-unauthenticated --service-account=opscopilot-ai-sa@opscopliot.iam.gserviceaccount.com --cpu-boost --min-instances=0 --max-instances=2 --memory=1Gi --cpu=1 --timeout=120"
+          env_vars: |-
+            APP_ENV=production
+            MONGODB_DATABASE=opscopilot_vectors
+            MONGODB_COLLECTION=document_chunks
+            CHECKPOINT_DATABASE=opscopilot_ai
+            EMBEDDING_MODEL=gemini-embedding-2
+            EMBEDDING_DIM=768
+            LLM_MODEL=gemini-3.5-flash-lite
+            FAST_LLM_MODEL=gemini-3.5-flash-lite
+            GEMINI_API_KEY="${{ secrets.GEMINI_API_KEY }}"
+            MONGODB_URI="${{ secrets.MONGODB_URI }}"
+            MONGODB_PASSWORD="${{ secrets.MONGODB_PASSWORD }}"
+            INTERNAL_API_SECRET="${{ secrets.INTERNAL_API_SECRET }}"
+
+      - name: Print AI service URL
+        run: echo "AI_SERVICE_URL=${{ steps.deploy.outputs.url }}"
