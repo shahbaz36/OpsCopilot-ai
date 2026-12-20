@@ -8,3 +8,5 @@ opscopilot_ai.egg-info
 .env
 .env.*
 !.env.example
+
+/tests
